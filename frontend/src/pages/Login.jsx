@@ -1,45 +1,67 @@
-import { useState } from "react"
-import axios from "../utils/api"
-import { useNavigate } from "react-router-dom"
+import React, { useState } from "react";
+import api from "../api/axios";
+import { useNavigate } from "react-router-dom";
 
-function Login() {
-  const [email, setEmail] = useState("")
-  const [password, setPassword] = useState("")
-  const navigate = useNavigate()
+export default function Login() {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const navigate = useNavigate();
 
-  const handleLogin = async (e) => {
-    e.preventDefault()
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
+
     try {
-      const { data } = await axios.post("/auth/login", { email, password })
-      localStorage.setItem("token", data.token)
-      navigate("/dashboard")
+      const res = await api.post("/auth/login", { email, password });
+
+      // Save token + user
+      localStorage.setItem("token", res.data.token);
+      localStorage.setItem("user", JSON.stringify(res.data.user));
+
+      // Redirect based on role
+      if (res.data.user.role === "admin") {
+        navigate("/admin/dashboard");
+      } else {
+        navigate("/events");
+      }
     } catch (err) {
-      alert("Login failed")
+      console.error("Login error:", err);
+      setError(err.response?.data?.msg || "Invalid credentials");
     }
-  }
+  };
 
   return (
-    <div className="max-w-md mx-auto bg-white p-6 shadow rounded">
-      <h2 className="text-2xl font-bold mb-4">Login</h2>
-      <form onSubmit={handleLogin} className="space-y-4">
+    <div className="container mt-5" style={{ maxWidth: "400px" }}>
+      <h2 className="mb-4 text-center">Login</h2>
+      {error && <div className="alert alert-danger">{error}</div>}
+
+      <form onSubmit={handleSubmit}>
         <input
+          className="form-control mb-2"
           type="email"
           placeholder="Email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className="w-full p-2 border rounded"
+          required
         />
+
         <input
+          className="form-control mb-2"
           type="password"
           placeholder="Password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className="w-full p-2 border rounded"
+          required
         />
-        <button className="bg-primary text-white w-full py-2 rounded">Login</button>
+
+        <button className="btn btn-primary w-100" type="submit">
+          Login
+        </button>
       </form>
     </div>
-  )
+  );
 }
 
-export default Login
+
+

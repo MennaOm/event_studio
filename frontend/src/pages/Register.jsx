@@ -1,52 +1,56 @@
-import { useState } from "react"
-import axios from "../utils/api"
-import { useNavigate } from "react-router-dom"
 
-function Register() {
-  const [name, setName] = useState("")
-  const [email, setEmail] = useState("")
-  const [password, setPassword] = useState("")
-  const navigate = useNavigate()
+import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 
-  const handleRegister = async (e) => {
-    e.preventDefault()
-    try {
-      await axios.post("/auth/register", { name, email, password })
-      navigate("/login")
-    } catch (err) {
-      alert("Register failed")
+export default function Register() {
+  const { register } = useAuth();
+  const navigate = useNavigate();
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [err, setErr] = useState("");
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setErr("");
+    const res = await register(name, email, password);
+    if (res.ok) {
+      
+      const raw = localStorage.getItem("user");
+      if (raw) navigate("/");
+      else navigate("/login");
+    } else {
+      setErr(res.msg || "Register failed");
     }
-  }
+  };
 
   return (
-    <div className="max-w-md mx-auto bg-white p-6 shadow rounded">
-      <h2 className="text-2xl font-bold mb-4">Register</h2>
-      <form onSubmit={handleRegister} className="space-y-4">
-        <input
-          type="text"
-          placeholder="Name"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          className="w-full p-2 border rounded"
-        />
-        <input
-          type="email"
-          placeholder="Email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          className="w-full p-2 border rounded"
-        />
-        <input
-          type="password"
-          placeholder="Password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          className="w-full p-2 border rounded"
-        />
-        <button className="bg-secondary text-white w-full py-2 rounded">Register</button>
-      </form>
+    <div className="container" style={{ maxWidth: 520 }}>
+      <div className="card mt-5 shadow-sm">
+        <div className="card-body">
+          <h3 className="card-title mb-3">Create your account</h3>
+          {err && <div className="alert alert-danger">{err}</div>}
+          <form onSubmit={handleSubmit}>
+            <div className="mb-3">
+              <label className="form-label">Name</label>
+              <input type="text" className="form-control" value={name} onChange={e=>setName(e.target.value)} required/>
+            </div>
+            <div className="mb-3">
+              <label className="form-label">Email</label>
+              <input type="email" className="form-control" value={email} onChange={e=>setEmail(e.target.value)} required/>
+            </div>
+            <div className="mb-3">
+              <label className="form-label">Password</label>
+              <input type="password" className="form-control" value={password} onChange={e=>setPassword(e.target.value)} required/>
+            </div>
+            <button className="btn btn-success w-100">Register</button>
+          </form>
+        </div>
+      </div>
     </div>
-  )
+  );
 }
 
-export default Register
+
+

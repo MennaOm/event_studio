@@ -1,34 +1,42 @@
-import { Routes, Route } from "react-router-dom"
-import Navbar from "./components/Navbar"
-import ProtectedRoute from "./components/ProtectedRoute"
+import React from "react";
+import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
+import Navbar from "./components/Navbar";
+import Home from "./pages/Home";
+import Events from "./pages/Events";
+import EventDetails from "./pages/EventDetails";
+import MyTickets from "./pages/MyTickets";
+import AdminDashboard from "./pages/AdminDashboard";
+import Login from "./pages/Login";
+import Register from "./pages/Register";
+import AddEvent from "./pages/AddEvent";
 
-import Home from "./pages/Home"
-import Login from "./pages/Login"
-import Register from "./pages/Register"
-import Events from "./pages/Events"
-import Dashboard from "./pages/Dashboard"
-import NotFound from "./pages/NotFound"
+export default function App() {
+  const user = JSON.parse(localStorage.getItem("user"));
 
-function App() {
   return (
-    <div className="min-h-screen flex flex-col">
-      <Navbar />
-      <div className="flex-1 p-6">
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
-          <Route path="/events" element={<Events />} />
-          <Route path="/dashboard" element={
-            <ProtectedRoute>
-              <Dashboard />
-            </ProtectedRoute>
-          } />
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </div>
-    </div>
-  )
-}
+    <Router>
+      {user && <Navbar />}
+      <Routes>
+        {/* home */}
+        <Route path="/" element={user ? <Home /> : <Navigate to="/login" />} />
 
-export default App
+        {/* auth */}
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+
+        {/* user routes */}
+        <Route path="/events" element={user ? <Events /> : <Navigate to="/login" />} />
+        <Route path="/events/:id" element={user ? <EventDetails /> : <Navigate to="/login" />} />
+        <Route path="/my-tickets" element={user ? <MyTickets /> : <Navigate to="/login" />} />
+
+        {/* admin only */}
+        <Route path="/admin-dashboard" element={user?.role === "admin" ? <AdminDashboard /> : <Navigate to="/" />} />
+        <Route path="/events/new" element={user?.role === "admin" ? <AddEvent /> : <Navigate to="/" />} />
+        <Route path="/events/edit/:id" element={user?.role === "admin" ? <AddEvent /> : <Navigate to="/" />} />
+
+        {/* fallback */}
+        <Route path="*" element={<Navigate to="/" />} />
+      </Routes>
+    </Router>
+  );
+}

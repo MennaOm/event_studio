@@ -1,4 +1,3 @@
-
 const mongoose = require("mongoose");
 const dotenv = require("dotenv");
 const { faker } = require("@faker-js/faker");
@@ -15,12 +14,11 @@ const seedData = async () => {
     await mongoose.connect(process.env.MONGO_URI);
     console.log(" MongoDB Connected...");
 
-    
     await User.deleteMany();
     await Event.deleteMany();
     await Ticket.deleteMany();
 
-    //  Admin
+    //  Admin user (manual hash)
     const admin = await User.create({
       name: "Admin User",
       email: "admin@example.com",
@@ -28,7 +26,7 @@ const seedData = async () => {
       role: "admin",
     });
 
-    //  Users
+    //  Some users (manual hash)
     const users = [];
     for (let i = 0; i < 5; i++) {
       users.push({
@@ -47,8 +45,8 @@ const seedData = async () => {
 
     //  Events
     const events = [];
-    for (let i = 0; i < 30; i++) {
-      const capacity = faker.number.int({ min: 50, max: 500 });
+    for (let i = 0; i < 10; i++) {
+      const capacity = faker.number.int({ min: 20, max: 100 });
       const seats = Array.from({ length: capacity }, (_, idx) => ({
         seatNumber: idx + 1,
         isBooked: false,
@@ -70,7 +68,7 @@ const seedData = async () => {
 
     //  Tickets
     const tickets = [];
-    for (let i = 0; i < 100; i++) {
+    for (let i = 0; i < 20; i++) {
       const randomUser =
         createdUsers[faker.number.int({ min: 0, max: createdUsers.length - 1 })];
       const randomEvent =
@@ -95,4 +93,3 @@ const seedData = async () => {
 };
 
 seedData();
-

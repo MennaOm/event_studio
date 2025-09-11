@@ -1,26 +1,52 @@
-import User from "../models/User.js";
-import jwt from "jsonwebtoken";
+const User = require("../models/User");
+const jwt = require("jsonwebtoken");
 
-const generateToken = (id, role) => {
-  return jwt.sign({ id, role }, process.env.JWT_SECRET, { expiresIn: "30d" });
+const genToken = (id, role) => jwt.sign({ id, role }, process.env.JWT_SECRET, { expiresIn: "30d" });
+
+exports.register = async (req, res) => {
+  try {
+    const { name, email, password, role } = req.body;
+    if (!name || !email || !password) return res.status(400).json({ msg: "Please provide all fields" });
+
+    const exists = await User.findOne({ email });
+    if (exists) return res.status(400).json({ msg: "User already exists" });
+
+    const user = await User.create({ name, email, password, role: role || "user" }); // pre save hashes
+    res.status(201).json({
+      token: genToken(user._id, user.role),
+      user: { _id: user._id, name: user.name, email: user.email, role: user.role }
+    });
+  } catch (err) {
+    console.error("Register error:", err.message);
+    res.status(500).json({ msg: "Server error" });
+  }
 };
 
-export const register = async (req, res) => {
-  const { name, email, password } = req.body;
-  const userExists = await User.findOne({ email });
-  if (userExists) return res.status(400).json({ msg: "User already exists" });
+exports.login = async (req, res) => {
+  try {
+    const { email, password } = req.body;
+    if (!email || !password) return res.status(400).json({ msg: "Please provide email and password" });
 
-  const user = await User.create({ name, email, password });
-  res.json({ token: generateToken(user._id, user.role) });
-};
+    const user = await User.findOne({ email });
+    if (!user) {
+      console.log(" User not found:", email);
+      return res.status(400).json({ msg: "Invalid credentials" });
+    }
 
-export const login = async (req, res) => {
-  const { email, password } = req.body;
-  const user = await User.findOne({ email });
+    console.log(" Entered password:", password);
+    console.log(" Stored password hash:", user.password);
 
-  if (user && (await user.matchPassword(password))) {
-    res.json({ token: generateToken(user._id, user.role) });
-  } else {
-    res.status(401).json({ msg: "Invalid credentials" });
+    const isMatch = await user.matchPassword(password);
+    console.log(" Password match result:", isMatch);
+
+    if (!isMatch) return res.status(400).json({ msg: "Invalid credentials" });
+
+    res.json({
+      token: genToken(user._id, user.role),
+      user: { _id: user._id, name: user.name, email: user.email, role: user.role }
+    });
+  } catch (err) {
+    console.error("Login error:", err.message);
+    res.status(500).json({ msg: "Server error" });
   }
 };

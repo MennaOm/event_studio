@@ -1,42 +1,37 @@
+const Event = require("../models/Event");
 
-import Event from "../models/Event.js";
-
-export const getEvents = async (req, res) => {
-  const events = await Event.find();
-  res.json(events);
-};
-
-export const getEventById = async (req, res) => {
-  const event = await Event.findById(req.params.id);
-  if (!event) return res.status(404).json({ msg: "Event not found" });
-  res.json(event);
-};
-
-export const createEvent = async (req, res) => {
+exports.getAll = async (req, res) => {
   try {
-    const event = await Event.create(req.body);
+    const events = await Event.find().sort({ date: 1 });
+    res.json(events);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ msg: "Server error" });
+  }
+};
+
+exports.getOne = async (req, res) => {
+  try {
+    const ev = await Event.findById(req.params.id);
+    if (!ev) return res.status(404).json({ msg: "Event not found" });
+    res.json(ev);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ msg: "Server error" });
+  }
+};
+
+exports.create = async (req, res) => {
+  try {
+    const { title, description, date, venue, price, capacity } = req.body;
+    const seats = capacity ? Array.from({ length: capacity }, (_, i) => ({ seatNumber: i + 1, isBooked: false })) : [];
+    const event = await Event.create({
+      title, description, date, venue, price, capacity, seats, organizerId: req.user._id
+    });
     res.status(201).json(event);
   } catch (err) {
-    res.status(400).json({ msg: err.message });
+    console.error(err);
+    res.status(500).json({ msg: "Server error" });
   }
 };
 
-export const updateEvent = async (req, res) => {
-  try {
-    const event = await Event.findByIdAndUpdate(req.params.id, req.body, { new: true });
-    if (!event) return res.status(404).json({ msg: "Event not found" });
-    res.json(event);
-  } catch (err) {
-    res.status(400).json({ msg: err.message });
-  }
-};
-
-export const deleteEvent = async (req, res) => {
-  try {
-    const event = await Event.findByIdAndDelete(req.params.id);
-    if (!event) return res.status(404).json({ msg: "Event not found" });
-    res.json({ msg: "Event deleted" });
-  } catch (err) {
-    res.status(400).json({ msg: err.message });
-  }
-};
